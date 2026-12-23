@@ -156,54 +156,55 @@ router.post("/users", requireAuth, allowRoles(Role.ADMIN), async (req, res, next
       select: { id: true, name: true, email: true, role: true, active: true },
     });
 
-    router.put("/users/:id", requireAuth, allowRoles(Role.ADMIN), async (req, res, next) => {
-      try {
-        const parsed = userUpdateSchema.safeParse(req.body);
-        if (!parsed.success) {
-          res.status(400).json({ error: "Choose a valid role and account status." });
-          return;
-        }
-        const targetId = String(req.params.id);
-        if (targetId === req.user!.id && !parsed.data.active) {
-          res.status(400).json({ error: "You cannot deactivate your own account." });
-          return;
-        }
-        if (targetId === req.user!.id && parsed.data.role !== req.user!.role) {
-          res.status(400).json({ error: "You cannot change your own role." });
-          return;
-        }
-        const existing = await prisma.user.findUnique({ where: { id: targetId } });
-        if (!existing) {
-          res.status(404).json({ error: "User not found." });
-          return;
-        }
-        if (
-          existing.role === Role.ADMIN &&
-          existing.active &&
-          (parsed.data.role !== Role.ADMIN || !parsed.data.active)
-        ) {
-          const activeAdmins = await prisma.user.count({ where: { role: Role.ADMIN, active: true } });
-          if (activeAdmins <= 1) {
-            res.status(409).json({ error: "The clinic must always have at least one active administrator." });
-            return;
-          }
-        }
-        const user = await prisma.user.update({
-          where: { id: targetId },
-          data: parsed.data,
-          select: { id: true, name: true, email: true, role: true, active: true },
-        });
-        await audit(req, "UPDATE_ROLE", "User", user.id);
-        if (!user.active) {
-          await prisma.session.deleteMany({ where: { userId: user.id } });
-        }
-        res.json(user);
-      } catch (error) {
-        next(error);
-      }
-    });
     await audit(req, "CREATE", "User", user.id);
     res.status(201).json(user);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put("/users/:id", requireAuth, allowRoles(Role.ADMIN), async (req, res, next) => {
+  try {
+    const parsed = userUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Choose a valid role and account status." });
+      return;
+    }
+    const targetId = String(req.params.id);
+    if (targetId === req.user!.id && !parsed.data.active) {
+      res.status(400).json({ error: "You cannot deactivate your own account." });
+      return;
+    }
+    if (targetId === req.user!.id && parsed.data.role !== req.user!.role) {
+      res.status(400).json({ error: "You cannot change your own role." });
+      return;
+    }
+    const existing = await prisma.user.findUnique({ where: { id: targetId } });
+    if (!existing) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    if (
+      existing.role === Role.ADMIN &&
+      existing.active &&
+      (parsed.data.role !== Role.ADMIN || !parsed.data.active)
+    ) {
+      const activeAdmins = await prisma.user.count({ where: { role: Role.ADMIN, active: true } });
+      if (activeAdmins <= 1) {
+        res.status(409).json({ error: "The clinic must always have at least one active administrator." });
+        return;
+      }
+    }
+    const user = await prisma.user.update({
+      where: { id: targetId },
+      data: parsed.data,
+      select: { id: true, name: true, email: true, role: true, active: true },
+    });
+    await audit(req, "UPDATE_ROLE", "User", user.id);
+    if (!user.active) {
+      await prisma.session.deleteMany({ where: { userId: user.id } });
+    }
+    res.json(user);
   } catch (error) {
     next(error);
   }

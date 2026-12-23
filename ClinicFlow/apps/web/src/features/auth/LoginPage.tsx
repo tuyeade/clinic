@@ -83,7 +83,7 @@ export function LoginPage() {
           </button>
         </form>
         <p className="mt-6 text-center text-xs leading-5 text-slate-400">
-          No default credentials are provided. Create the first administrator from your local environment.
+          No default credentials are provided. Sign in with an account created for your clinic.
         </p>
       </div>
     </main>

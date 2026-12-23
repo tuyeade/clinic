@@ -41,6 +41,12 @@ The password is hashed with bcrypt before storage. Remove the `BOOTSTRAP_ADMIN_*
 
 To create accounts for staff, sign in as Admin and open **Account settings**. To enable doctor/nurse appointment scoping, create that role’s user first, then add a practitioner with the same email address and matching clinician role.
 
+### Frontend/API connection
+
+In local development, the frontend sends `/api` requests through the Vite proxy to `http://localhost:4000`. Start both the frontend and API for sign-in to work. The API health check is `http://localhost:4000/api/health`.
+
+If the frontend and API are deployed separately, copy `apps\web\.env.example` to `apps\web\.env.local` and set `VITE_API_URL` to the backend API base URL, including `/api` (for example, `https://api.example.com/api`). Set `WEB_ORIGINS` in the backend environment to the exact frontend origin or comma-separated allowed origins (for example, `https://clinic.example.com`). Rebuild/redeploy the frontend after changing `VITE_API_URL`. Keep the frontend and API on the same site when possible so browser session cookies are not blocked as third-party cookies.
+
 ## Run ClinicFlow
 
 Open two PowerShell terminals in the project directory.

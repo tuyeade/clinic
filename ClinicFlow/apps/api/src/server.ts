@@ -18,21 +18,43 @@ import servicesRouter from "./routes/services.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 4000);
-const allowedOrigin =
-  process.env.WEB_ORIGIN ?? process.env.CORS_ORIGIN ?? "http://localhost:5173";
+const configuredOrigins = (
+  process.env.WEB_ORIGINS ??
+  process.env.WEB_ORIGIN ??
+  process.env.CORS_ORIGIN ??
+  "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = new Set(configuredOrigins);
+if (process.env.NODE_ENV !== "production") {
+  for (const origin of configuredOrigins) {
+    const url = new URL(origin);
+    if (url.origin !== origin) continue;
+    if (url.hostname === "localhost") {
+      url.hostname = "127.0.0.1";
+      allowedOrigins.add(url.origin);
+    } else if (url.hostname === "127.0.0.1") {
+      url.hostname = "localhost";
+      allowedOrigins.add(url.origin);
+    }
+  }
+}
+const allowedOriginList = [...allowedOrigins];
 
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(
   cors({
-    origin: allowedOrigin,
+    origin: allowedOriginList,
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   })
 );
 app.use((req, res, next) => {
   const origin = req.get("origin");
-  if (origin && origin !== allowedOrigin) {
+  if (origin && !allowedOrigins.has(origin)) {
     res.status(403).json({ error: "Origin is not allowed." });
     return;
   }

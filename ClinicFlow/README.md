@@ -47,6 +47,8 @@ In local development, the frontend sends `/api` requests through the Vite proxy 
 
 If the frontend and API are deployed separately, copy `apps\web\.env.example` to `apps\web\.env.local` and set `VITE_API_URL` to the backend API base URL, including `/api` (for example, `https://api.example.com/api`). Set `WEB_ORIGINS` in the backend environment to the exact frontend origin or comma-separated allowed origins (for example, `https://clinic.example.com`). Rebuild/redeploy the frontend after changing `VITE_API_URL`. Keep the frontend and API on the same site when possible so browser session cookies are not blocked as third-party cookies.
 
+For Vercel, set the frontend project's **Root Directory** to `apps/web`. Its `vercel.json` rewrites the app's client-side routes to `index.html`; it does not deploy or proxy the Express API.
+
 ## Run ClinicFlow
 
 Open two PowerShell terminals in the project directory.

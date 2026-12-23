@@ -1,0 +1,14 @@
+{
+  "name": "clinicflow",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["apps/web", "apps/api", "packages/shared"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @clinicflow/web",
+    "dev:api": "npm run dev --workspace @clinicflow/api",
+    "build": "npm run build --workspace @clinicflow/api && npm run build --workspace @clinicflow/web",
+    "db:generate": "npm run db:generate --workspace @clinicflow/api",
+    "db:migrate": "npm run db:migrate --workspace @clinicflow/api",
+    "db:admin": "npm run db:admin --workspace @clinicflow/api"
+  }
+}

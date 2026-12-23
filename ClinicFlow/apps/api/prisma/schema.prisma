@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RECEPTIONIST
+  DOCTOR
+  NURSE
+  ACCOUNTANT
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  VOID
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  passwordHash  String
+  role          Role
+  active        Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  sessions      Session[]
+  practitioner  Practitioner?
+  auditLogs     AuditLog[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Patient {
+  id               String        @id @default(cuid())
+  firstName        String
+  lastName         String
+  phone            String
+  email            String?
+  dateOfBirth      DateTime?
+  gender           String?
+  address          String?
+  emergencyContact String?
+  medicalHistory   String?
+  allergies        String?
+  archivedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  appointments     Appointment[]
+  consultations    Consultation[]
+  invoices         Invoice[]
+
+  @@index([firstName, lastName])
+  @@index([phone])
+}
+
+model Practitioner {
+  id            String         @id @default(cuid())
+  name          String
+  email         String?
+  phone         String?
+  specialty     String
+  role          String         @default("DOCTOR")
+  availability  String?
+  active        Boolean        @default(true)
+  userId        String?        @unique
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  appointments  Appointment[]
+  consultations Consultation[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Service {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  category     String
+  description  String?
+  price        Int
+  active       Boolean       @default(true)
+  appointments Appointment[]
+  invoiceItems InvoiceItem[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Appointment {
+  id             String            @id @default(cuid())
+  patientId      String
+  practitionerId String
+  serviceId      String
+  startsAt       DateTime
+  durationMin    Int               @default(30)
+  status         AppointmentStatus @default(SCHEDULED)
+  notes          String?
+  patient        Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner   Practitioner      @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  service        Service           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  consultation   Consultation?
+  invoice        Invoice?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([startsAt, status])
+  @@index([practitionerId, startsAt])
+  @@index([patientId])
+}
+
+model Consultation {
+  id             String       @id @default(cuid())
+  patientId      String
+  practitionerId String
+  appointmentId  String?      @unique
+  clinicalNotes  String?
+  diagnosis      String?
+  treatmentPlan  String?
+  prescription   String?
+  followUpAt     DateTime?
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  practitioner   Practitioner @relation(fields: [practitionerId], references: [id], onDelete: Restrict)
+  appointment    Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  vitals         VitalSign[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model VitalSign {
+  id               String       @id @default(cuid())
+  consultationId   String
+  bloodPressure    String?
+  temperature      Float?
+  pulse            Int?
+  respiratoryRate  Int?
+  oxygenSaturation Int?
+  weight           Float?
+  height           Float?
+  observations     String?
+  consultation     Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  createdAt        DateTime     @default(now())
+}
+
+model Invoice {
+  id            String       @id @default(cuid())
+  number        String       @unique
+  patientId     String
+  appointmentId String?      @unique
+  status        InvoiceStatus @default(UNPAID)
+  total         Int
+  patient       Patient      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  items         InvoiceItem[]
+  payments      Payment[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([status, createdAt])
+  @@index([patientId])
+}
+
+model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  serviceId   String?
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Int
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  service     Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  invoiceId String
+  amount    Int
+  method    String
+  reference String?
+  invoice   Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  category    String
+  description String
+  amount      Int
+  method      String
+  spentAt     DateTime
+  archivedAt  DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([spentAt])
+  @@index([category])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+}
